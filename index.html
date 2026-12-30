@@ -156,7 +156,7 @@ dialog{border:3px solid var(--gold);border-radius:22px;padding:24px;max-width:mi
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const CHAIN='52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971',GEN=1692803367,PER=3;
 const EPS=['https://api.drand.sh','https://api3.drand.sh','https://drand.cloudflare.com'];
-const LEAD=8000,STEP=6500,SPIN=4500;   // 每位：轉 4.5 秒，停 2 秒
+const LEAD=8000,STEP=10500,SPIN=8000;   // 每位：轉 8 秒，停 2.5 秒
 
 /* ---- 計算核心：SHA-256、亂數串流、洗牌（window.PL 可供驗證） ---- */
 const K=new Uint32Array(64);{let n=0,p=2;while(n<64){let ok=true;for(let d=2;d*d<=p;d++)if(p%d===0){ok=false;break}if(ok)K[n++]=(Math.cbrt(p)%1)*2**32;p++}}
@@ -292,7 +292,7 @@ function proof(){
   <span>亂數：${R?`<code>${R.rand}</code>（${srcs} 個來源一致，SHA-256(簽章) 檢查通過）`:'尚未產生'}</span>
   <span>原始資料：<a href="${url}" target="_blank" rel="noopener">${url}</a></span>`}
 
-const rotOf=k=>k<0?0:1800*(k+1)-(R.picks[k]+.5+((k*37)%7-3)/10)*360/deckLen();   // 第 k 位轉完後輪盤的角度
+const rotOf=k=>k<0?0:2520*(k+1)-(R.picks[k]+.5+((k*37)%7-3)/10)*360/deckLen();   // 第 k 位轉完後輪盤的角度
 function wheel(cur,done){
   const L=deckLen(),seg=360/L,fs=Math.max(6,Math.min(15,150/L+3));
   const pt=a=>[100+96*Math.sin(a*Math.PI/180),100-96*Math.cos(a*Math.PI/180)].map(x=>x.toFixed(2)).join();
@@ -301,7 +301,7 @@ function wheel(cur,done){
     const shape=L===1?'<circle cx="100" cy="100" r="96"':`<path d="M100,100L${pt(i*seg)}A96,96 0 0 1 ${pt((i+1)*seg)}Z"`;
     const lab=show?(v?esc(v):'未中'):'?',who=open?esc(C.names[k].slice(0,7)):show?'未抽出':i+1;
     return `${shape} fill="${fill}" stroke="#120a2e" class="${fresh&&k===n-1?'hit':''}"/><g transform="rotate(${(i+.5)*seg} 100 100)" fill="${ink}" text-anchor="middle"><text x="100" y="${14+fs}" font-size="${fs}">${lab}</text><text x="100" y="${14+fs*1.9}" font-size="${fs*.55}">${who}</text></g>`}).join('');
-  const box=$('wheel'),set=(a,ms)=>{box.style.transition=ms>0?`transform ${ms}ms cubic-bezier(.1,.55,.1,1)`:'none';box.style.transform=`rotate(${a}deg)`};
+  const box=$('wheel'),set=(a,ms)=>{box.style.transition=ms>0?`transform ${ms}ms cubic-bezier(.08,.82,.12,1)`:'none';box.style.transform=`rotate(${a}deg)`};
   $('wheelbox').classList.toggle('idle',!R);
   if(cur>=0){set(rotOf(cur-1),0);box.offsetWidth;set(rotOf(cur),T0()+LEAD+cur*STEP+SPIN-Date.now())}
   else set(R?rotOf(n-1):0,0);
