@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>員工車位抽籤（連線版）</title>
+<title>車位幸運輪盤</title>
 <style>
 :root{color-scheme:dark;--ink:#fff;--soft:#b9b0e6;--line:#4a3d8f;--blue:#3ce6ff;--pink:#ff4fa3;--gold:#ffd23f;--vio:#7b5cff;--bad:#ff9a9a}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
@@ -26,32 +26,38 @@ label{font-weight:900;color:var(--gold)}.note{color:var(--soft);font-size:14px;f
 .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 a{color:var(--blue)}
 
-.road{padding-top:22px}
-.top{display:flex;align-items:center;gap:14px;margin-bottom:20px}
-.p{flex:none;width:56px;height:56px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff7a8,#ffb300);color:#7a4300;border:3px solid #fff5;box-shadow:0 4px 0 #b36b00,0 0 24px #ffd23f88;display:grid;place-items:center;font:900 32px/1 Arial,sans-serif;animation:bob 2.4s ease-in-out infinite}
-h1{font-size:clamp(30px,5vw,46px);line-height:1.15;font-weight:900;letter-spacing:2px;background:linear-gradient(180deg,#fff,#ffd23f 55%,#ff4fa3);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #0008)}
+.road{padding:18px 0 4px}
+.top{display:flex;align-items:center;gap:14px}
+.logo{flex:none;width:54px;height:54px;border-radius:50%;background:conic-gradient(#ff4fa3 0 25%,#7b5cff 0 50%,#ffd23f 0 75%,#3ce6ff 0);border:4px solid var(--gold);box-shadow:0 0 20px #ffd23f88;animation:idle 6s linear infinite}
+h1{font-size:clamp(28px,4.6vw,42px);line-height:1.15;font-weight:900;letter-spacing:2px;background:linear-gradient(180deg,#fff,#ffd23f 55%,#ff4fa3);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #0008)}
 #sub{color:var(--blue)}#snd{margin-left:auto;min-height:40px;padding:4px 16px}
-#bays{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
-.bay{height:230px;padding:12px 8px;border-radius:20px;border:3px dashed var(--vio);background:linear-gradient(180deg,#2b1d6b,#170e42);display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center}
-.bay b{font-size:24px;line-height:1;padding:7px 16px;border-radius:999px;background:var(--vio);box-shadow:0 3px 0 #3a2c8a;max-width:100%;overflow-wrap:anywhere}
-.bay i{font-style:normal;color:var(--soft);font-size:15px}
-.bay i::before{content:"?";display:block;font:900 64px/1.3 Arial,sans-serif;color:#7b5cff88;animation:pulse 1.6s ease-in-out infinite}
-.bay.off i::before{display:none}
-.bay.on{border:3px solid var(--gold);background:linear-gradient(180deg,#5a3a00,#2b1d6b);box-shadow:0 0 26px #ffd23f77,inset 0 0 30px #ffd23f22}
-.bay.on b{background:var(--gold);color:#3a1d00;box-shadow:0 3px 0 #b36b00}
-.bay span{font-size:18px;font-weight:900;overflow-wrap:anywhere;line-height:1.25;color:var(--gold)}
-.bay svg{height:104px;filter:drop-shadow(0 6px 8px #000a);animation:park .8s cubic-bezier(.2,1.4,.4,1)}
-#wl{display:flex;flex-wrap:wrap;gap:10px;padding:14px 0 0}#wl span{padding:6px 16px;border-radius:999px;background:#0d4a5c;border:2px solid var(--blue)}#wl b{color:var(--blue);margin-right:8px}
-@media(max-width:600px){#bays{grid-template-columns:repeat(2,minmax(0,1fr))}.bay{height:160px}.bay svg{height:62px}.bay b{font-size:20px}.bay i::before{font-size:40px}}
+h3{margin:0;font-size:22px;display:flex;align-items:center;gap:12px}
+.no{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(180deg,#ffe36b,#ffb300);color:#3a1d00;box-shadow:0 4px 0 #b36b00;font:900 22px/1 Arial,sans-serif}
 
-main{padding-block:26px 40px}
-.two{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:24px}
-@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+main{padding-block:20px 40px}
+.panel{display:grid;gap:18px;align-content:start;background:#1f1450cc;border:2px solid var(--line);border-radius:22px;padding:20px;box-shadow:0 10px 30px #0006}
 .f{display:grid;gap:8px;align-content:start}
-.two>div{display:grid;gap:22px;align-content:start;background:#1f1450cc;border:2px solid var(--line);border-radius:22px;padding:20px;box-shadow:0 10px 30px #0006}
-#names{height:300px;resize:vertical;line-height:1.75}
-.spot{display:grid;grid-template-columns:1fr auto;gap:8px}.spot .dup{border-color:var(--bad)}
+.steps{display:grid;gap:18px;max-width:780px;margin:auto}
+#names{height:240px;resize:vertical;line-height:1.75}
+#spots{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}
+.spot{display:grid;grid-template-columns:1fr auto;gap:6px}.spot .dup{border-color:var(--bad)}.spot button{padding:4px 14px}
 #start{width:100%;min-height:58px;font-size:20px}
+#play{display:grid;gap:20px}
+.hero{grid-template-columns:minmax(0,460px) minmax(0,1fr);gap:28px;align-items:center}
+.hero.many{grid-template-columns:minmax(0,1fr)}
+.info{display:grid;gap:16px;align-content:center}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:860px){.hero,.cols{grid-template-columns:minmax(0,1fr)}.info{order:-1}}
+#bays{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+#bays.many{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.bay{display:grid;grid-template-columns:auto 1fr;align-items:center;min-height:62px;border-radius:14px;overflow:hidden;background:#2a1d66;border:2px dashed var(--line)}
+.bay b{align-self:stretch;display:grid;place-items:center;min-width:74px;padding:8px 12px;background:var(--vio);font-size:20px;border-right:3px dotted #120a2e;overflow-wrap:anywhere}
+.bay i{font-style:normal;color:var(--soft);font-size:14px;font-weight:500;padding:8px 12px}
+.bay span{padding:8px 12px;font-weight:900;font-size:18px;color:#3a1d00;overflow-wrap:anywhere}
+.bay.on{border:2px solid #fff;background:linear-gradient(180deg,#ffe36b,#ffb300);box-shadow:0 0 18px #ffd23f66;animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
+.bay.on b{background:#3a1d00;color:var(--gold)}
+#wl{display:flex;flex-wrap:wrap;gap:10px}#wl span{padding:6px 16px;border-radius:999px;background:#0d4a5c;border:2px solid var(--blue)}#wl b{color:var(--blue);margin-right:8px}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
 
 #turn{font-size:clamp(34px,6vw,56px);font-weight:900;line-height:1.15;overflow-wrap:anywhere;color:var(--gold);text-shadow:0 4px 0 #b3246b,0 0 24px #ff4fa388}
 #last{min-height:28px;color:var(--blue)}
@@ -83,8 +89,6 @@ main{padding-block:26px 40px}
 .t.wait{background:#0d4a5c;border-color:var(--blue);color:var(--blue)}.t.wait span{color:var(--blue)}
 .t.lose{opacity:.5}
 .t.new{animation:flip .5s}
-#bays.many{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
-#bays.many .bay{height:auto;min-height:88px;gap:6px;border-radius:14px;padding:8px 6px}#bays.many .bay svg,#bays.many .bay i::before{display:none}#bays.many .bay b{font-size:17px;padding:5px 12px}#bays.many .bay span{font-size:15px}
 #tbar{position:sticky;top:0;z-index:7;background:var(--pink);color:#fff;text-align:center;padding:8px;font-weight:900;letter-spacing:2px;box-shadow:0 4px 0 #b3246b}
 #trial{position:fixed;inset:0;z-index:8;pointer-events:none;display:grid;place-items:center;font:900 clamp(56px,15vw,210px)/1 "Microsoft JhengHei",sans-serif;color:#ff4fa322;-webkit-text-stroke:2px #ff4fa366;transform:rotate(-18deg);white-space:nowrap}
 input[type=radio]{width:20px;height:20px;min-height:0;padding:0;accent-color:var(--gold)}
@@ -101,34 +105,32 @@ summary{cursor:pointer;font-weight:900;min-height:44px;align-content:center;colo
 #proof{display:grid;gap:4px;margin:10px 0;font-size:14px;font-weight:500;overflow-wrap:anywhere}#proof code{font-family:Consolas,monospace;color:var(--gold)}
 dialog{border:3px solid var(--gold);border-radius:22px;padding:24px;max-width:min(440px,calc(100vw - 32px));background:#1f1450;color:var(--ink);box-shadow:0 0 40px #ffd23f55}dialog::backdrop{background:#0a0520cc}dialog .row{margin-top:20px;justify-content:flex-end}
 .cf{position:fixed;top:-20px;width:10px;height:16px;z-index:9;pointer-events:none;animation:fall linear forwards}
-@keyframes bob{50%{transform:translateY(-5px) rotate(8deg)}}
 @keyframes pulse{50%{opacity:.35}}
-@keyframes park{from{transform:translateY(130px) scale(.6);opacity:0}}
-@keyframes shine{0%,60%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
 @keyframes shake{0%,100%{transform:rotate(-4deg) scale(1.06)}50%{transform:rotate(4deg) scale(1.06)}}
 @keyframes flip{from{transform:rotateY(90deg) scale(1.3)}}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
-@media print{body{background:#fff;color:#000}.road,.noprint,#stage,.cf{display:none!important}.two{display:block}.two>div,#rules{border:0;box-shadow:none;background:none;padding:0}h2,summary,#proof code{color:#000}#q td{background:none!important;color:#000!important;border-bottom:1px solid #999}.list{max-height:none}#rules p,#rules li{color:#333}}
+@media print{body{background:#fff;color:#000}.noprint,#hero,.cf,.logo{display:none!important}h1{background:none;color:#000;filter:none}#sub,h2,summary,#proof code{color:#000}.cols{display:block}.panel,#rules{border:0;box-shadow:none;background:none;padding:0;margin-bottom:16px}.bay,.bay.on{background:none;border:1px solid #999;box-shadow:none}.bay b,.bay.on b{background:none;color:#000}.bay i{color:#333}#wl span{background:none;border:1px solid #999}#wl b{color:#000}#q td{background:none!important;color:#000!important;border-bottom:1px solid #999}.list{max-height:none}#rules p,#rules li{color:#333}}
 </style>
 </head>
 <body>
 <div id="tbar" hidden>⚠ 這是試抽，結果不算數 ⚠</div><div id="trial" hidden>試抽 不算數</div>
-<header class="road"><div class="w">
-<div class="top"><div class="p" aria-hidden="true">P</div><div><h1>員工車位抽籤</h1><p id="sub"></p></div><button id="snd" type="button" class="noprint">🔇 音效關</button></div>
-<div id="bays"></div><div id="wl" hidden></div>
+<header class="road"><div class="w top">
+<div class="logo" aria-hidden="true"></div><div><h1>車位幸運輪盤</h1><p id="sub"></p></div><button id="snd" type="button" class="noprint">🔇 音效關</button>
 </div></header>
 
 <main class="w">
-<section id="setup" class="two" hidden>
- <div><div class="f">
-  <label for="names">報名名單（一行一位）</label>
-  <textarea id="names" placeholder="可直接從 Excel 複製姓名欄貼上"></textarea>
-  <div class="row"><span id="count" class="note" aria-live="polite"></span><button id="sample" type="button">載入範例名單</button><button id="clear" type="button">清空</button></div>
- </div></div>
- <div>
+<section id="setup" class="steps" hidden>
+ <div class="panel"><h3><span class="no">1</span>報名名單</h3>
+  <div class="f"><label for="names">一行一位，可直接從 Excel 複製姓名欄貼上</label>
+  <textarea id="names"></textarea>
+  <div class="row"><span id="count" class="note" aria-live="polite"></span><button id="sample" type="button">載入範例名單</button><button id="clear" type="button">清空</button></div></div>
+ </div>
+ <div class="panel"><h3><span class="no">2</span>車位與候補</h3>
   <div class="f"><label for="title">抽籤名稱</label><input id="title"></div>
-  <div class="f"><label>車位編號</label><div id="spots" class="f"></div><button id="add" type="button">新增車位</button></div>
+  <div class="f"><label>車位編號</label><div id="spots"></div><div class="row"><button id="add" type="button">＋ 新增車位</button></div></div>
   <div class="f"><label for="waits">候補籤數量</label><select id="waits"><option value="0">不設候補</option><option value="1">1 張（候補1）</option><option value="2">2 張（候補1、候補2）</option><option value="3">3 張</option><option value="4">4 張</option><option value="99">沒抽中的全部排候補</option></select><p class="note">中籤者釋出車位時，由候補依序遞補。</p></div>
+ </div>
+ <div class="panel"><h3><span class="no">3</span>開獎時間</h3>
   <div class="f"><label>抽籤類型</label><div class="row"><label class="opt"><input type="radio" name="kind" id="kind0" checked> 正式抽籤</label><label class="opt"><input type="radio" name="kind" id="kind1"> 試抽（不算數）</label></div>
   <p class="note">試抽的畫面會一直顯示「試抽，不算數」，不會和正式結果混淆。</p></div>
   <div class="f"><label for="when">開獎時間</label><input id="when" type="datetime-local"><div class="row"><button id="in1" type="button">1 分鐘後（試抽）</button><button id="in10" type="button">10 分鐘後</button></div>
@@ -138,25 +140,33 @@ dialog{border:3px solid var(--gold);border-radius:22px;padding:24px;max-width:mi
  </div>
 </section>
 
-<section id="play" class="two" hidden>
- <div id="stage">
-  <div><p id="ord" class="note"></p><p id="turn"></p><p id="last" aria-live="polite"></p></div>
-  <div id="share" class="noprint">
-   <p><b>把這個連結寄給所有報名者</b>，大家開啟後會在同一時間看到同一個結果。</p>
-   <p class="note">開獎前請每個人確認：自己的名字在名單上，而且指紋和信件裡寫的一致。</p>
-   <input id="link" readonly aria-label="抽籤連結">
-   <div class="row"><button id="copymail" class="go" type="button">複製公告信內容</button><button id="copylink" type="button">只複製連結</button><b id="msg2" role="status"></b><span class="note">本場指紋 <span id="fp1" class="fp"></span>（大家的畫面應相同）</span></div>
+<section id="play" hidden>
+ <div id="hero" class="panel hero">
+  <div id="stage">
+   <div id="tiles" hidden></div>
+   <div id="wheelbox"><div id="ptr"></div><div id="wheel"><svg id="wsvg" viewBox="0 0 200 200" aria-hidden="true"></svg></div><div id="hub"></div></div>
   </div>
-  <div class="row noprint"><button id="skip" type="button" hidden>略過動畫，直接看結果</button></div>
-  <div id="tiles" hidden></div>
-  <div id="wheelbox"><div id="ptr"></div><div id="wheel"><svg id="wsvg" viewBox="0 0 200 200" aria-hidden="true"></svg></div><div id="hub"></div></div>
+  <div class="info">
+   <div><p id="ord" class="note"></p><p id="turn"></p><p id="last" aria-live="polite"></p></div>
+   <div id="share" class="noprint">
+    <p><b>把這個連結寄給所有報名者</b>，大家開啟後會在同一時間看到同一個結果。</p>
+    <p class="note">開獎前請每個人確認：自己的名字在名單上，而且指紋和信件裡寫的一致。</p>
+    <input id="link" readonly aria-label="抽籤連結">
+    <div class="row"><button id="copymail" class="go" type="button">複製公告信內容</button><button id="copylink" type="button">只複製連結</button><b id="msg2" role="status"></b></div>
+    <p class="note">本場指紋 <span id="fp1" class="fp"></span>（大家的畫面應相同）</p>
+   </div>
+   <div class="row noprint"><button id="skip" type="button" hidden>略過動畫，直接看結果</button></div>
+  </div>
  </div>
- <div>
-  <div class="row"><h2 id="qh"></h2></div>
-  <div class="list"><table id="q"><thead><tr><th>順序</th><th>姓名</th><th>結果</th></tr></thead><tbody></tbody></table></div>
-  <p id="tip" class="note noprint">中籤者不需要車位時，在旁邊按「釋出」，車位即由候補依序遞補。釋出紀錄只存在這台電腦，請複製結果寄給大家。</p>
-  <div class="row noprint"><button id="undo" type="button">復原上一次釋出</button><button id="copy" class="go" type="button">複製結果</button><button id="print" type="button">列印</button><button id="new" type="button">建立新的抽籤</button></div>
-  <p id="msg" class="note" role="status"></p>
+ <div class="cols">
+  <div class="panel"><h2>🏆 車位得主</h2><div id="bays"></div><div id="wl" hidden></div></div>
+  <div class="panel">
+   <h2 id="qh"></h2>
+   <div class="list"><table id="q"><thead><tr><th>順序</th><th>姓名</th><th>結果</th></tr></thead><tbody></tbody></table></div>
+   <p id="tip" class="note noprint">中籤者不需要車位時，在旁邊按「釋出」，車位即由候補依序遞補。釋出紀錄只存在這台電腦，請複製結果寄給大家。</p>
+   <div class="row noprint"><button id="undo" type="button">復原上一次釋出</button><button id="copy" class="go" type="button">複製結果</button><button id="print" type="button">列印</button><button id="new" type="button">建立新的抽籤</button></div>
+   <p id="msg" class="note" role="status"></p>
+  </div>
  </div>
 </section>
 
@@ -224,7 +234,6 @@ const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 const ask=(t,f)=>{$('dt').textContent=t;$('yes').onclick=()=>{$('dlg').close();f()};$('dlg').showModal()};
 $('no').onclick=()=>$('dlg').close();
 const isW=v=>/^候補\d+$/.test(v||'');
-const car='<svg viewBox="0 0 60 110" aria-hidden="true"><rect x="4" y="4" width="52" height="102" rx="17" fill="#ffd21f"/><path d="M11 36q19-12 38 0l-4 15H15z" fill="#22303a"/><path d="M15 84h30l4 10q-19 7-38 0z" fill="#22303a"/><rect x="15" y="54" width="30" height="27" rx="4" fill="#ffe26b"/><path d="M10 13q4-6 10-6M50 13q-4-6-10-6" stroke="#fff" stroke-width="4" fill="none"/></svg>';
 function paintBays(html){const box=$('bays');
   html.forEach((x,i)=>{const o=box.children[i];if(!o||o.dataset.h!==x){const t=document.createElement('template');t.innerHTML=x;const n=t.content.firstChild;n.dataset.h=x;o?o.replaceWith(n):box.append(n)}});
   while(box.children.length>html.length)box.lastChild.remove()}
@@ -340,18 +349,18 @@ function wheel(cur,done){
   $('wheelbox').classList.toggle('idle',!R);
   if(cur>=0){set(rotOf(cur-1),0);box.offsetWidth;set(rotOf(cur),T0()+LEAD+cur*STEP()+SPIN()-Date.now())}
   else set(R?rotOf(n-1):0,0);
-  $('hub').textContent=done?'🎉':cur>=0?cur+1:'P'}
+  $('hub').textContent=done?'🎉':cur>=0?cur+1:'GO'}
 function view(){
   const now=Date.now(),t0=T0(),done=R&&n===N(),pre=now<t0,cur=spinning();
   $('sub').textContent=(C.trial?'【試抽，不算數】':'')+C.title;$('bays').classList.toggle('many',C.spots.length>6);
-  paintBays(C.spots.map(s=>{const i=owner(s);return `<div class="bay${i>=0?' on':done?' off':''}"><b>${esc(s)}</b>${i>=0?car+`<span>${esc(C.names[i])}</span>`:`<i>${done?(moves.some(m=>m.spot===s)?'已釋出，無人遞補':'未使用'):'待抽出'}</i>`}</div>`}));
+  paintBays(C.spots.map(s=>{const i=owner(s);return `<div class="bay${i>=0?' on':done?' off':''}"><b>${esc(s)}</b>${i>=0?`<span>${esc(C.names[i])}</span>`:`<i>${done?(moves.some(m=>m.spot===s)?'已釋出，無人遞補':'未使用'):'待抽出'}</i>`}</div>`}));
   const ws=R?R.deck.filter(isW).sort((a,b)=>a.slice(2)-b.slice(2)):[];$('wl').hidden=!ws.length;
   $('wl').innerHTML=ws.map(w=>{const i=by(w),g=i>=0&&moves.some(m=>m.to===i);return `<span><b>${w}</b>${i<0?'待抽出':esc(C.names[i])+(g?'（已遞補）':'')}</span>`}).join('');
   $('ord').textContent=done?`開獎時間 ${fmt(t0)}`:pre?`開獎時間 ${fmt(t0)}`:R?(cur>=0?`第 ${cur+1} 位，共 ${N()} 位`:`已抽 ${n} 位，共 ${N()} 位`):'';
   if(bad)$('turn').textContent='無法採信';else if(done)$('turn').textContent='抽籤完成';else if(cur>=0)$('turn').textContent=`${C.names[cur]} 抽籤中`;else if(R&&n)$('turn').textContent=`${C.names[n-1]}：${res(n-1)?isW(res(n-1))?res(n-1):'車位 '+res(n-1)+'！':'未中籤'}`;else if(R)$('turn').textContent='亂數已公開，即將開獎';
   $('last').textContent=bad||(n&&(cur>=0||done)?(done?'最後一位：':'上一位：')+C.names[n-1]+(res(n-1)?isW(res(n-1))?` 抽中${res(n-1)}`:` 抽中車位 ${res(n-1)}`:' 未中籤'):'');
   $('share').hidden=!pre;$('skip').hidden=!R||done;
-  $('wheelbox').hidden=many();$('tiles').hidden=!many();many()?tiles(cur):wheel(cur,done);
+  $('hero').classList.toggle('many',many());$('wheelbox').hidden=many();$('tiles').hidden=!many();many()?tiles(cur):wheel(cur,done);
   const won=C.spots.filter(s=>by(s)>=0).length;
   $('qh').textContent=done?'抽籤結果':pre?`${N()} 位報名，${C.spots.length} 個車位`:`已抽 ${n} 位，剩 ${Math.min(C.spots.length,N())-won} 個車位`;
   $('q').tBodies[0].innerHTML=C.names.map((p,i)=>{const h=holds(i);return `<tr class="${h?'got':isW(res(i))&&!moves.some(m=>m.from===i)?'wait':i===cur?'now':''}"><td>${i+1}</td><td>${esc(p)}</td><td>${i===cur?'抽籤中':esc(status(i))}${done&&h?`<button class="rel noprint" type="button" data-r="${i}">釋出</button>`:''}</td></tr>`}).join('');
