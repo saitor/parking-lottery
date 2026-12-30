@@ -55,16 +55,15 @@ main{padding-block:26px 40px}
 
 #turn{font-size:clamp(34px,6vw,56px);font-weight:900;line-height:1.15;overflow-wrap:anywhere;color:var(--gold);text-shadow:0 4px 0 #b3246b,0 0 24px #ff4fa388}
 #last{min-height:28px;color:var(--blue)}
-#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:12px;perspective:800px}
-.c{height:112px;padding:4px;border-radius:16px;display:grid;place-content:center;text-align:center;font-weight:900;color:#fff;background:linear-gradient(135deg,#7b5cff,#ff4fa3);border:3px solid #fff5;box-shadow:0 6px 0 #3a1d6b,0 10px 16px #0007;position:relative;overflow:hidden}
-.c em{font:900 44px/1 Arial,sans-serif;text-shadow:0 3px 0 #0005}
-.c small{display:block;font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.9}
-.c:not(.open)::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 40%,#fff5 50%,transparent 60%);transform:translateX(-100%);animation:shine 3s infinite}
-.c.next{animation:shake .5s infinite;border-color:var(--gold);box-shadow:0 6px 0 #3a1d6b,0 0 26px var(--gold)}
-.c.open{background:#241a55;border-color:#3a2c8a;color:var(--soft);font-size:14px;box-shadow:none}
-.c.open.win{background:linear-gradient(180deg,#fff3a0,#ffb300);border-color:#fff;color:#3a1d00;font-size:24px;box-shadow:0 6px 0 #b36b00,0 0 22px #ffd23faa}
-.c.open.wait{background:linear-gradient(180deg,#8ff2ff,#1fb6d6);border-color:#fff;color:#04313b;font-size:19px;box-shadow:0 6px 0 #0d6f85}
-.c.new{animation:flip .6s cubic-bezier(.2,1.5,.4,1)}
+#wheelbox{position:relative;width:min(100%,460px);aspect-ratio:1;margin:14px auto 6px}
+#wheel{width:100%;height:100%;border-radius:50%;border:8px solid var(--gold);box-shadow:0 0 0 6px #b36b00,0 0 40px #ffd23f88,0 14px 30px #000a;overflow:hidden;will-change:transform}
+#wsvg{display:block;width:100%;height:100%}
+#wheelbox.idle #wsvg{animation:idle 24s linear infinite}
+#wsvg text{font-weight:900;font-family:inherit}
+#wsvg .hit{stroke:#fff;stroke-width:2.5;animation:pulse .5s 4}
+#ptr{position:absolute;left:50%;top:-14px;z-index:2;transform:translateX(-50%);border:16px solid transparent;border-top:36px solid #fff;filter:drop-shadow(0 4px 0 #b3246b) drop-shadow(0 0 8px var(--pink))}
+#hub{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:22%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#fff7a8,#ffb300);color:#7a4300;font:900 clamp(18px,4vw,30px)/1 Arial,sans-serif;border:4px solid #fff8;box-shadow:0 4px 0 #b36b00,0 0 20px #0008}
+@keyframes idle{to{transform:rotate(360deg)}}
 #q{border-collapse:separate;border-spacing:0 6px;width:100%}
 #q th{color:var(--soft);font-size:14px;text-align:left;padding:2px 12px}
 #q td{padding:10px 12px;background:#2a1d66;overflow-wrap:anywhere}
@@ -128,7 +127,7 @@ dialog{border:3px solid var(--gold);border-radius:22px;padding:24px;max-width:mi
    <div class="row"><button id="copylink" class="go" type="button">複製連結</button><span class="note">本場指紋 <span id="fp1" class="fp"></span>（大家的畫面應相同）</span></div>
   </div>
   <div class="row noprint"><button id="skip" type="button" hidden>略過動畫，直接看結果</button></div>
-  <div id="cards"></div>
+  <div id="wheelbox"><div id="ptr"></div><div id="wheel"><svg id="wsvg" viewBox="0 0 200 200" aria-hidden="true"></svg></div><div id="hub"></div></div>
  </div>
  <div>
   <div class="row"><h2 id="qh"></h2></div>
@@ -158,7 +157,7 @@ dialog{border:3px solid var(--gold);border-radius:22px;padding:24px;max-width:mi
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const CHAIN='52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971',GEN=1692803367,PER=3;
 const EPS=['https://api.drand.sh','https://api3.drand.sh','https://drand.cloudflare.com'];
-const LEAD=8000,STEP=4000;
+const LEAD=8000,STEP=6500,SPIN=4500;   // 每位：轉 4.5 秒，停 2 秒
 
 /* ---- 計算核心：SHA-256、亂數串流、洗牌（window.PL 可供驗證） ---- */
 const K=new Uint32Array(64);{let n=0,p=2;while(n<64){let ok=true;for(let d=2;d*d<=p;d++)if(p%d===0){ok=false;break}if(ok)K[n++]=(Math.cbrt(p)%1)*2**32;p++}}
@@ -262,7 +261,8 @@ const confetti=k=>{if(matchMedia('(prefers-reduced-motion:reduce)').matches)retu
   for(let i=0;i<k;i++){const e=document.createElement('div');e.className='cf';e.style.cssText=`left:${Math.random()*100}vw;background:${col[i%5]};animation-duration:${1.5+Math.random()*1.5}s;animation-delay:${Math.random()*.4}s`;document.body.append(e);setTimeout(()=>e.remove(),3600)}};
 const T0=()=>timeOf(C.round),N=()=>C.names.length;
 const deckLen=()=>Math.max(N(),C.spots.length);
-function shownCount(){if(!R)return 0;if(skip)return N();return Math.max(0,Math.min(N(),Math.floor((Date.now()-T0()-LEAD)/STEP)))}
+function shownCount(){if(!R)return 0;if(skip)return N();return Math.max(0,Math.min(N(),Math.floor((Date.now()-T0()-LEAD-SPIN)/STEP)+1))}
+function spinning(){if(!R||skip)return -1;const k=Math.floor((Date.now()-T0()-LEAD)/STEP);return k>=0&&k<N()&&k>=n?k:-1}
 let n=0;
 const res=i=>i<n?R.deck[R.picks[i]]:null;
 const by=v=>{if(!R)return -1;const c=R.deck.indexOf(v),i=c<0?-1:R.picks.indexOf(c);return i>=0&&i<n?i:-1};
@@ -293,23 +293,34 @@ function proof(){
   <span>亂數：${R?`<code>${R.rand}</code>（${srcs} 個來源一致，SHA-256(簽章) 檢查通過）`:'尚未產生'}</span>
   <span>原始資料：<a href="${url}" target="_blank" rel="noopener">${url}</a></span>`}
 
+const rotOf=k=>k<0?0:1800*(k+1)-(R.picks[k]+.5+((k*37)%7-3)/10)*360/deckLen();   // 第 k 位轉完後輪盤的角度
+function wheel(cur,done){
+  const L=deckLen(),seg=360/L,fs=Math.max(6,Math.min(15,150/L+3));
+  const pt=a=>[100+96*Math.sin(a*Math.PI/180),100-96*Math.cos(a*Math.PI/180)].map(x=>x.toFixed(2)).join();
+  $('wsvg').innerHTML=Array.from({length:L},(_,i)=>{const k=R?R.picks.indexOf(i):-1,open=k>=0&&k<n,v=R?R.deck[i]:'',show=open||done;
+    const fill=show?(isW(v)?'#3ce6ff':v?'#ffd23f':'#241a55'):L%2&&i===L-1?'#3a2c8a':i%2?'#ff4fa3':'#7b5cff',ink=show?(v?'#2a1500':'#b9b0e6'):'#fff';
+    const shape=L===1?'<circle cx="100" cy="100" r="96"':`<path d="M100,100L${pt(i*seg)}A96,96 0 0 1 ${pt((i+1)*seg)}Z"`;
+    const lab=show?(v?esc(v):'未中'):'?',who=open?esc(C.names[k].slice(0,7)):show?'未抽出':i+1;
+    return `${shape} fill="${fill}" stroke="#120a2e" class="${fresh&&k===n-1?'hit':''}"/><g transform="rotate(${(i+.5)*seg} 100 100)" fill="${ink}" text-anchor="middle"><text x="100" y="${14+fs}" font-size="${fs}">${lab}</text><text x="100" y="${14+fs*1.9}" font-size="${fs*.55}">${who}</text></g>`}).join('');
+  const box=$('wheel'),set=(a,ms)=>{box.style.transition=ms>0?`transform ${ms}ms cubic-bezier(.1,.55,.1,1)`:'none';box.style.transform=`rotate(${a}deg)`};
+  $('wheelbox').classList.toggle('idle',!R);
+  if(cur>=0){set(rotOf(cur-1),0);box.offsetWidth;set(rotOf(cur),T0()+LEAD+cur*STEP+SPIN-Date.now())}
+  else set(R?rotOf(n-1):0,0);
+  $('hub').textContent=done?'🎉':cur>=0?cur+1:'P'}
 function view(){
-  const now=Date.now(),t0=T0(),done=R&&n===N(),pre=now<t0;
+  const now=Date.now(),t0=T0(),done=R&&n===N(),pre=now<t0,cur=spinning();
   $('sub').textContent=C.title;
   paintBays(C.spots.map(s=>{const i=owner(s);return `<div class="bay${i>=0?' on':done?' off':''}"><b>${esc(s)}</b>${i>=0?car+`<span>${esc(C.names[i])}</span>`:`<i>${done?(moves.some(m=>m.spot===s)?'已釋出，無人遞補':'未使用'):'待抽出'}</i>`}</div>`}));
   const ws=R?R.deck.filter(isW).sort((a,b)=>a.slice(2)-b.slice(2)):[];$('wl').hidden=!ws.length;
   $('wl').innerHTML=ws.map(w=>{const i=by(w),g=i>=0&&moves.some(m=>m.to===i);return `<span><b>${w}</b>${i<0?'待抽出':esc(C.names[i])+(g?'（已遞補）':'')}</span>`}).join('');
-  $('ord').textContent=done?`開獎時間 ${fmt(t0)}`:pre?`開獎時間 ${fmt(t0)}`:R?(n<N()?`第 ${n+1} 位，共 ${N()} 位`:''):'';
-  if(bad)$('turn').textContent='無法採信';else if(done)$('turn').textContent='抽籤完成';else if(R&&now>=t0+LEAD)$('turn').textContent=`${C.names[n]} 抽籤中`;else if(R)$('turn').textContent='亂數已公開，即將開獎';
-  $('last').textContent=bad||(n?(done?'最後一位：':'上一位：')+C.names[n-1]+(res(n-1)?isW(res(n-1))?` 抽中${res(n-1)}`:` 抽中車位 ${res(n-1)}`:' 未中籤'):'');
+  $('ord').textContent=done?`開獎時間 ${fmt(t0)}`:pre?`開獎時間 ${fmt(t0)}`:R?(cur>=0?`第 ${cur+1} 位，共 ${N()} 位`:`已轉 ${n} 位，共 ${N()} 位`):'';
+  if(bad)$('turn').textContent='無法採信';else if(done)$('turn').textContent='抽籤完成';else if(cur>=0)$('turn').textContent=`${C.names[cur]} 轉動中`;else if(R&&n)$('turn').textContent=`${C.names[n-1]}：${res(n-1)?isW(res(n-1))?res(n-1):'車位 '+res(n-1)+'！':'未中籤'}`;else if(R)$('turn').textContent='亂數已公開，即將開獎';
+  $('last').textContent=bad||(n&&(cur>=0||done)?(done?'最後一位：':'上一位：')+C.names[n-1]+(res(n-1)?isW(res(n-1))?` 抽中${res(n-1)}`:` 抽中車位 ${res(n-1)}`:' 未中籤'):'');
   $('share').hidden=!pre;$('skip').hidden=!R||done;
-  const cur=R&&!done&&now>=t0+LEAD?n:-1;
-  $('cards').innerHTML=Array.from({length:deckLen()},(_,i)=>{const k=R?R.picks.indexOf(i):-1,v=R?R.deck[i]:'';
-    return k>=0&&k<n?`<div class="c open ${isW(v)?'wait':v?'win':''}${fresh&&k===n-1?' new':''}">${v?esc(v):'未中籤'}<small>${esc(C.names[k])}</small></div>`
-    :done?`<div class="c open">${esc(v)}<small>未抽出</small></div>`:`<div class="c${cur>=0&&R.picks[cur]===i?' next':''}"><em>?</em><small>${i+1} 號籤</small></div>`}).join('');
+  wheel(cur,done);
   const won=C.spots.filter(s=>by(s)>=0).length;
-  $('qh').textContent=done?'抽籤結果':pre?`${N()} 位報名，${C.spots.length} 個車位`:`已抽 ${n} 位，剩 ${Math.min(C.spots.length,N())-won} 個車位`;
-  $('q').tBodies[0].innerHTML=C.names.map((p,i)=>{const h=holds(i);return `<tr class="${h?'got':isW(res(i))&&!moves.some(m=>m.from===i)?'wait':i===cur?'now':''}"><td>${i+1}</td><td>${esc(p)}</td><td>${i===cur?'抽籤中':esc(status(i))}${done&&h?`<button class="rel noprint" type="button" data-r="${i}">釋出</button>`:''}</td></tr>`}).join('');
+  $('qh').textContent=done?'抽籤結果':pre?`${N()} 位報名，${C.spots.length} 個車位`:`已轉 ${n} 位，剩 ${Math.min(C.spots.length,N())-won} 個車位`;
+  $('q').tBodies[0].innerHTML=C.names.map((p,i)=>{const h=holds(i);return `<tr class="${h?'got':isW(res(i))&&!moves.some(m=>m.from===i)?'wait':i===cur?'now':''}"><td>${i+1}</td><td>${esc(p)}</td><td>${i===cur?'轉動中':esc(status(i))}${done&&h?`<button class="rel noprint" type="button" data-r="${i}">釋出</button>`:''}</td></tr>`}).join('');
   const box=document.querySelector('.list'),row=box.querySelector('.now');if(row)box.scrollTop=Math.max(0,row.offsetTop-box.offsetTop-160);
   $('copy').hidden=$('tip').hidden=$('print').hidden=!done;$('undo').hidden=!done||!moves.length}
 
@@ -318,7 +329,8 @@ function tick(){
   const now=Date.now(),t0=T0();
   if(now>=t0+500&&!R&&!bad)fetchBeacon();
   n=shownCount();fresh=!!R&&!skip&&n===prevN+1;
-  const s=[!!R,n,moves.length,now<t0,now>=t0+LEAD,bad].join();
+  const s=[!!R,n,spinning(),moves.length,now<t0,bad].join();
+  if(ac&&spinning()>=0)tune('tick');
   if(s!==sig){sig=s;view();if(fresh){const v=res(n-1);if(v&&!isW(v)){confetti(50);tune('win')}else tune(v?'wait':'lose')}}
   prevN=n;
   if(!R&&!bad){   // 倒數 / 等待亂數時每次更新文字
