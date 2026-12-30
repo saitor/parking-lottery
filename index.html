@@ -152,7 +152,7 @@ dialog{border:3px solid var(--gold);border-radius:22px;padding:24px;max-width:mi
    <div id="wheelbox"><div id="ptr"></div><div id="wheel"><svg id="wsvg" viewBox="0 0 200 200" aria-hidden="true"></svg></div><div id="hub"></div></div>
   </div>
   <div class="info">
-   <div><p id="ord" class="note"></p><p id="turn"></p><p id="last" aria-live="polite"></p></div>
+   <div><p id="ord" class="note"></p><p id="turn"></p><p id="last" aria-live="polite"></p><p id="arch" class="note"></p></div>
    <div id="share" class="noprint">
     <p><b>把這個連結寄給所有報名者</b>，大家開啟後會在同一時間看到同一個結果。</p>
     <p class="note">開獎前請每個人確認：自己的名字在名單上，而且指紋和信件裡寫的一致。</p>
@@ -169,7 +169,7 @@ dialog{border:3px solid var(--gold);border-radius:22px;padding:24px;max-width:mi
    <h2 id="qh"></h2>
    <div class="list"><table id="q"><thead><tr><th>順序</th><th>姓名</th><th>結果</th></tr></thead><tbody></tbody></table></div>
    <p id="tip" class="note noprint">中籤者不需要車位時，在旁邊按「釋出」，車位即由候補依序遞補。釋出紀錄只存在這台電腦，請複製結果寄給大家。</p>
-   <div class="row noprint"><button id="undo" type="button">復原上一次釋出</button><button id="copy" class="go" type="button">複製結果</button><button id="print" type="button">列印</button><button id="new" type="button">建立新的抽籤</button></div>
+   <div class="row noprint"><button id="undo" type="button">復原上一次釋出</button><button id="copy" class="go" type="button">複製結果</button><button id="copyarch" type="button">複製存證連結</button><button id="print" type="button">列印</button><button id="new" type="button">建立新的抽籤</button></div>
    <p id="msg" class="note" role="status"></p>
   </div>
  </div>
@@ -218,7 +218,9 @@ const unhex=s=>Uint8Array.from(s.match(/../g)||[],x=>parseInt(x,16));
 // 種子 = SHA-256(連結內容 + "|" + 亂數)；第 i 塊 = SHA-256(種子 + i)，每 4 bytes 取一個 32-bit 整數
 function stream(seed){let i=0,buf=null,p=32;const blk=new Uint8Array(36);blk.set(seed);
   return ()=>{if(p>=32){new DataView(blk.buffer).setUint32(32,i++);buf=new DataView(sha256(blk).buffer);p=0}const x=buf.getUint32(p);p+=4;return x}}
-function draw(payload,rand,n,spots,waits){
+// 【算法 A1，已鎖定】已寄出的連結都靠這段算出結果，一個字都不能改（含上面的 sha256 / stream）。
+// 要換算法時：新增 drawA2，並在 ALGO 用新的格式編號對應，舊編號繼續指向 drawA1。
+function drawA1(payload,rand,n,spots,waits){
   const next=stream(sha256(utf8(payload+'|'+rand)));
   const rnd=k=>{const m=Math.floor(2**32/k)*k;let x;do x=next();while(x>=m);return x%k};
   const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -226,7 +228,12 @@ function draw(payload,rand,n,spots,waits){
   const deck=shuffle([...spots,...Array.from({length:w},(_,i)=>'候補'+(i+1)),...Array(extra-w).fill('')]);
   const picks=shuffle(deck.map((_,i)=>i)).slice(0,n);   // 第 k 位翻開第 picks[k] 張籤
   return {deck,picks}}
-window.PL={sha256,hex,utf8,draw};
+const ALGO={1:drawA1,2:drawA1};   // 連結格式編號 -> 算法
+const draw=drawA1;
+// 自我檢查：固定輸入必須得到固定輸出，不符表示算法被改動，結果不可採信
+const KAT='{"deck":["","B","候補1","","候補2","C","A"],"picks":[5,6,0,2,4,3,1]}';
+const coreOK=JSON.stringify(drawA1('selftest','00'.repeat(32),7,['A','B','C'],2))===KAT;
+window.PL={sha256,hex,utf8,draw,coreOK};
 /* ---- 核心結束 ---- */
 
 const b64=s=>btoa(String.fromCharCode(...utf8(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
@@ -291,7 +298,7 @@ $('start').onclick=()=>{
   ask(`【${trial?'試抽，不算數':'正式抽籤'}】共 ${p.length} 位、${sp.length} 個車位，${fmt(timeOf(roundAt(t)))} 開獎。產生連結後不能修改，確定嗎？`,()=>{location.hash='d='+b64(payload)})};
 
 /* ================= 觀看開獎（所有人） ================= */
-let C=null,P='',FP='',R=null,srcs=0,bad='',skip=false,moves=[],sig='',timer=0,polling=false,retryAt=0,prevN=0,fresh=false,lastD=0,ac=null;
+let C=null,P='',FP='',R=null,srcs=0,bad='',skip=false,moves=[],sig='',timer=0,polling=false,retryAt=0,emb=false,conf=false,prevN=0,fresh=false,lastD=0,ac=null;
 const tone=(f,t,d,type)=>{if(!ac)return;const o=ac.createOscillator(),v=ac.createGain(),a=ac.currentTime+t;o.type=type;o.frequency.value=f;v.gain.setValueAtTime(.07,a);v.gain.exponentialRampToValueAtTime(.001,a+d);o.connect(v).connect(ac.destination);o.start(a);o.stop(a+d)};
 const TUNES={win:[[523,0],[659,.1],[784,.2],[1047,.3]],wait:[[523,0],[659,.12]],lose:[[196,0]],tick:[[880,0]]};
 const tune=k=>TUNES[k].forEach(([f,t])=>tone(f,t,k==='win'?.3:.15,k==='lose'?'sawtooth':'square'));
@@ -317,7 +324,7 @@ const status=i=>{const r=res(i),h=holds(i),m=moves.filter(m=>m.from===i).pop();
 const MK=()=>'parking-lottery-online-moves-'+FP;
 
 async function fetchBeacon(){
-  if(polling||R||bad||Date.now()<retryAt)return;polling=true;retryAt=Date.now()+1500;
+  if(polling||(R&&!emb)||conf||bad||Date.now()<retryAt)return;polling=true;retryAt=Date.now()+(emb?15000:1500);
   const got=await Promise.all(EPS.map(async ep=>{try{
     const r=await fetch(`${ep}/${CHAIN}/public/${C.round}`,{cache:'no-store'});if(!r.ok)return null;
     const j=await r.json();
@@ -326,14 +333,19 @@ async function fetchBeacon(){
   polling=false;
   const ok=got.filter(Boolean),set=new Set(ok.map(j=>j.randomness));
   if(set.size>1){bad='各來源回傳的亂數不一致，本次結果不可採信，請通知主辦人。';return}
-  if(ok.length){srcs=ok.length;R={rand:ok[0].randomness,sig:ok[0].signature,...draw(P,ok[0].randomness,N(),C.spots,C.waits)};proof()}}
+  if(!ok.length)return;
+  if(emb&&R){   // 連結內附亂數：和 drand 公開資料核對
+    if(ok[0].randomness!==R.rand){bad='連結內附的亂數與 drand 公開資料不符，這個連結的結果不可採信。';R=null}else{srcs=ok.length;conf=true}
+    proof();return}
+  srcs=ok.length;conf=true;R={rand:ok[0].randomness,sig:ok[0].signature,...ALGO[C.fmt](P,ok[0].randomness,N(),C.spots,C.waits)};proof()}
 
 function proof(){
   const url=`${EPS[0]}/${CHAIN}/public/${C.round}`;
   $('proof').innerHTML=`<span>類型：${C.trial?'<b>試抽，結果不算數</b>':'正式抽籤'}</span>
   <span>本場指紋：<code>${FP.slice(0,8).toUpperCase()}</code>（完整 SHA-256：<code>${FP}</code>）</span>
   <span>開獎時間：${fmt(T0())}，drand quicknet 第 <code>${C.round}</code> 筆</span>
-  <span>亂數：${R?`<code>${R.rand}</code>（${srcs} 個來源一致，SHA-256(簽章) 檢查通過）`:'尚未產生'}</span>
+  <span>算法版本：A1（連結格式 ${C.fmt}），自我檢查${coreOK?'通過':'<b>失敗</b>'}</span>
+  <span>亂數：${R?`<code>${R.rand}</code>（${conf?(emb?'取自連結，已與 drand ':'drand ')+srcs+' 個來源核對一致':'<b>取自連結，尚未與 drand 核對</b>'}）`:'尚未產生'}</span>
   <span>原始資料：<a href="${url}" target="_blank" rel="noopener">${url}</a></span>`}
 
 const rotOf=k=>k<0?0:2520*(k+1)-(R.picks[k]+.5+((k*37)%7-3)/10)*360/deckLen();   // 第 k 位轉完後輪盤的角度
@@ -370,14 +382,15 @@ function view(){
   $('qh').textContent=done?'抽籤結果':pre?`${N()} 位報名，${C.spots.length} 個車位`:`已抽 ${n} 位，剩 ${Math.min(C.spots.length,N())-won} 個車位`;
   $('q').tBodies[0].innerHTML=C.names.map((p,i)=>{const h=holds(i);return `<tr class="${h?'got':isW(res(i))&&!moves.some(m=>m.from===i)?'wait':i===cur?'now':''}"><td>${i+1}</td><td>${esc(p)}</td><td>${i===cur?'抽籤中':esc(status(i))}${done&&h?`<button class="rel noprint" type="button" data-r="${i}">釋出</button>`:''}</td></tr>`}).join('');
   const box=document.querySelector('.list'),row=box.querySelector('.now');if(row)box.scrollTop=Math.max(0,row.offsetTop-box.offsetTop-160);
-  $('copy').hidden=$('tip').hidden=$('print').hidden=!done;$('undo').hidden=!done||!moves.length}
+  $('arch').textContent=R&&emb?(conf?'本頁的亂數取自連結，已與 drand 公開資料核對一致。':'本頁的亂數取自連結，尚未與 drand 核對（這台電腦連不到 drand 時無法確認）。'):'';
+  $('copyarch').hidden=$('copy').hidden=$('tip').hidden=$('print').hidden=!done;$('undo').hidden=!done||!moves.length}
 
 function tick(){
   if(!C)return;
   const now=Date.now(),t0=T0();
-  if(now>=t0+500&&!R&&!bad)fetchBeacon();
+  if(now>=t0+500&&(!R||!conf)&&!bad)fetchBeacon();
   n=shownCount();fresh=!!R&&!skip&&n===prevN+1;
-  const s=[!!R,n,spinning(),moves.length,now<t0,bad].join();
+  const s=[!!R,n,spinning(),moves.length,now<t0,bad,conf].join();
   if(ac&&spinning()>=0)tune('tick');
   if(s!==sig){sig=s;view();if(fresh){const v=res(n-1);if(v&&!isW(v)){confetti(many()?14:50);tune('win')}else tune(v?'wait':'lose')}}
   prevN=n;
@@ -386,11 +399,15 @@ function tick(){
     $('turn').textContent=d>0?`倒數 ${d>=3600?Math.floor(d/3600)+' 時 ':''}${d>=60?Math.floor(d%3600/60)+' 分 ':''}${d%60} 秒`:'正在取得公開亂數…';
     if(d<=0&&now>t0+30000)$('last').textContent='連不到 drand（可能是網路限制），持續重試中。其他人的畫面不受影響。'}}
 
-function showView(payload){
+function showView(payload,er,es){
   let a;try{a=JSON.parse(payload)}catch{a=null}
   if(!Array.isArray(a)||!(a[0]===1&&a.length===6||a[0]===2&&a.length===7&&(a[6]===0||a[6]===1))||typeof a[1]!=='string'||!Array.isArray(a[2])||!a[2].length||!Array.isArray(a[3])||!a[3].length||!Number.isInteger(a[4])||!Number.isInteger(a[5])||[...a[2],...a[3]].some(x=>typeof x!=='string'))return false;
-  P=payload;C={title:a[1],names:a[2],spots:a[3],waits:a[4],round:a[5],trial:a[6]===1};$('tbar').hidden=$('trial').hidden=!C.trial;FP=hex(sha256(utf8(P)));
-  R=null;srcs=0;bad='';skip=false;sig='';n=0;prevN=0;lastD=0;moves=load(MK(),[]);
+  P=payload;C={fmt:a[0],title:a[1],names:a[2],spots:a[3],waits:a[4],round:a[5],trial:a[6]===1};$('tbar').hidden=$('trial').hidden=!C.trial;FP=hex(sha256(utf8(P)));
+  R=null;srcs=0;bad='';skip=false;sig='';n=0;prevN=0;lastD=0;moves=load(MK(),[]);emb=false;conf=false;retryAt=0;
+  if(!coreOK)bad='本頁的計算核心自我檢查失敗，結果不可採信，請通知維護者。';
+  else if(er&&Date.now()>=T0()){   // 存證連結：亂數寫在連結裡，不必連 drand 也能顯示
+    if(hex(sha256(unhex(es)))!==er)bad='連結內附的亂數與簽章不符，這個連結的結果不可採信。';
+    else{emb=true;R={rand:er,sig:es,...ALGO[C.fmt](P,er,N(),C.spots,C.waits)}}}
   $('setup').hidden=true;$('play').hidden=false;$('link').value=location.href;$('fp1').textContent=FP.slice(0,8).toUpperCase();
   $('msg').textContent=$('msg2').textContent='';proof();tick();return true}
 
@@ -414,13 +431,15 @@ const mailText=()=>{const t=fmt(T0()),tag=C.trial?'【試抽，不算數】':'',
   C.trial?'4. 本場為試抽，結果不算數，正式抽籤會另行公告。':'4. 正式結果以本信的連結為準，其他連結一律不算。'].join('\n')};
 $('copymail').onclick=()=>clip(mailText(),'✔ 已複製，第一行是主旨，請在開獎前寄出','msg2');
 window.PL.mailText=mailText;
-$('copy').onclick=()=>clip([(C.trial?'【試抽，不算數】':'')+C.title,'開獎時間\t'+fmt(T0()),'指紋\t'+FP.slice(0,8).toUpperCase(),`亂數來源\tdrand quicknet 第 ${C.round} 筆`,'亂數\t'+R.rand,'順序\t姓名\t結果',...C.names.map((p,i)=>`${i+1}\t${p}\t${status(i)}`),...moves.map(m=>`異動\t車位 ${m.spot}：${C.names[m.from]} 釋出，${m.to<0?'無人遞補':C.names[m.to]+' 遞補'}\t${m.t}`),'驗證連結\t'+location.href].join('\n'),'已複製，可直接貼到 Excel 或 Email。');
+const archLink=()=>location.href.split('&')[0]+'&r='+R.rand+'&s='+R.sig;
+$('copyarch').onclick=()=>clip(archLink(),'已複製存證連結：亂數已寫在連結裡，之後不必連 drand 也能開啟。');
+$('copy').onclick=()=>clip([(C.trial?'【試抽，不算數】':'')+C.title,'開獎時間\t'+fmt(T0()),'指紋\t'+FP.slice(0,8).toUpperCase(),`亂數來源\tdrand quicknet 第 ${C.round} 筆`,'亂數\t'+R.rand,'順序\t姓名\t結果',...C.names.map((p,i)=>`${i+1}\t${p}\t${status(i)}`),...moves.map(m=>`異動\t車位 ${m.spot}：${C.names[m.from]} 釋出，${m.to<0?'無人遞補':C.names[m.to]+' 遞補'}\t${m.t}`),'存證連結\t'+archLink()].join('\n'),'已複製，可直接貼到 Excel 或 Email。');
 $('print').onclick=()=>print();
 $('new').onclick=()=>ask('離開這一場，建立新的抽籤？這一場的連結仍然有效，隨時可以再開啟。',()=>{location.hash=''});
 
 function boot(){
-  const m=location.hash.match(/^#d=([\w-]+)$/);
-  if(m){let ok=false;try{ok=showView(unb64(m[1]))}catch{}
+  const m=location.hash.match(/^#d=([\w-]+)(?:&r=([0-9a-f]{64})&s=([0-9a-f]{2,400}))?$/);
+  if(m){let ok=false;try{ok=showView(unb64(m[1]),m[2],m[3])}catch{}
     if(!ok){showSetup();$('err').textContent='連結內容不完整或已損毀，請向主辦人重新索取完整連結。'}}
   else showSetup()}
 addEventListener('hashchange',()=>{boot();scrollTo(0,0)});
