@@ -429,8 +429,23 @@ const mailText=()=>{const t=fmt(T0()),tag=C.trial?'【試抽，不算數】':'',
   '2. 開啟連結後，請確認畫面上的指紋與本信相同。',
   '3. 時間到會自動開獎，所有人看到的結果相同；之後隨時可以用同一個連結查詢結果。',
   C.trial?'4. 本場為試抽，結果不算數，正式抽籤會另行公告。':'4. 正式結果以本信的連結為準，其他連結一律不算。'].join('\n')};
-$('copymail').onclick=()=>clip(mailText(),'✔ 已複製，第一行是主旨，請在開獎前寄出','msg2');
-window.PL.mailText=mailText;
+// 公告信的 HTML 版：長網址藏在「點此開啟抽籤」後面，貼到 Outlook 不會被斷行
+const mailHtml=()=>{const t=fmt(T0()),tag=C.trial?'【試抽，不算數】':'',w=Math.min(C.waits,Math.max(0,N()-C.spots.length)),P1='margin:6pt 0';
+  return `<div style="font-family:'Microsoft JhengHei','微軟正黑體',sans-serif;font-size:11pt;color:#000">
+<p style="${P1}">主旨：${esc(tag)}【車位抽籤公告】${esc(C.title)}，${t} 線上開獎</p>
+<p style="${P1}">各位同仁好：</p>
+<p style="${P1}">${esc(C.title)} 將於 <b>${t}</b> 線上開獎，請在開獎時間前開啟下面的連結。${C.trial?'<b>這一場是試抽，結果不算數。</b>':''}</p>
+<p style="margin:12pt 0;font-size:14pt"><b>👉 <a href="${esc(location.href)}">點此開啟抽籤</a></b></p>
+<p style="${P1}">本場指紋：<b>${FP.slice(0,8).toUpperCase()}</b><br>開獎時間：${t}<br>車位（${C.spots.length} 個）：${esc(C.spots.join('、'))}<br>候補：${w?w+' 名，中籤者釋出車位時依候補順序遞補':'不設候補'}</p>
+<p style="${P1}">報名名單（共 ${N()} 位）：</p><ol style="margin:0">${C.names.map(x=>'<li>'+esc(x)+'</li>').join('')}</ol>
+<p style="${P1}">請注意：</p><ol style="margin:0"><li>開獎前請確認自己在名單上；名單有誤請在開獎前回信告知。</li><li>開啟連結後，請確認畫面上的指紋與本信相同。</li><li>時間到會自動開獎，所有人看到的結果相同；之後隨時可以用同一個連結查詢結果。</li><li>${C.trial?'本場為試抽，結果不算數，正式抽籤會另行公告。':'正式結果以本信的連結為準，其他連結一律不算。'}</li></ol></div>`};
+const clipRich=async(html,text,ok,el)=>{let y=true;
+  try{await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([text],{type:'text/plain'})})])}
+  catch{const h=e=>{e.clipboardData.setData('text/html',html);e.clipboardData.setData('text/plain',text);e.preventDefault()};
+    document.addEventListener('copy',h);y=document.execCommand('copy');document.removeEventListener('copy',h)}
+  $(el).textContent=y?ok:'瀏覽器不允許複製，請直接選取內容複製。'};
+$('copymail').onclick=()=>clipRich(mailHtml(),mailText(),'✔ 已複製，貼到信件後第一行是主旨，請在開獎前寄出','msg2');
+window.PL.mailText=mailText;window.PL.mailHtml=mailHtml;
 const archLink=()=>location.href.split('&')[0]+'&r='+R.rand+'&s='+R.sig;
 $('copyarch').onclick=()=>clip(archLink(),'已複製存證連結：亂數已寫在連結裡，之後不必連 drand 也能開啟。');
 $('copy').onclick=()=>clip([(C.trial?'【試抽，不算數】':'')+C.title,'開獎時間\t'+fmt(T0()),'指紋\t'+FP.slice(0,8).toUpperCase(),`亂數來源\tdrand quicknet 第 ${C.round} 筆`,'亂數\t'+R.rand,'順序\t姓名\t結果',...C.names.map((p,i)=>`${i+1}\t${p}\t${status(i)}`),...moves.map(m=>`異動\t車位 ${m.spot}：${C.names[m.from]} 釋出，${m.to<0?'無人遞補':C.names[m.to]+' 遞補'}\t${m.t}`),'存證連結\t'+archLink()].join('\n'),'已複製，可直接貼到 Excel 或 Email。');
