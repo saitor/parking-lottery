@@ -144,7 +144,7 @@ dialog{border:3px solid var(--gold);border-radius:22px;padding:24px;max-width:mi
    <p><b>把這個連結寄給所有報名者</b>，大家開啟後會在同一時間看到同一個結果。</p>
    <p class="note">開獎前請每個人確認：自己的名字在名單上，而且指紋和信件裡寫的一致。</p>
    <input id="link" readonly aria-label="抽籤連結">
-   <div class="row"><button id="copylink" class="go" type="button">複製連結</button><span class="note">本場指紋 <span id="fp1" class="fp"></span>（大家的畫面應相同）</span></div>
+   <div class="row"><button id="copymail" class="go" type="button">複製公告信內容</button><button id="copylink" type="button">只複製連結</button><span class="note">本場指紋 <span id="fp1" class="fp"></span>（大家的畫面應相同）</span></div>
   </div>
   <div class="row noprint"><button id="skip" type="button" hidden>略過動畫，直接看結果</button></div>
   <div id="tiles" hidden></div>
@@ -387,6 +387,18 @@ $('skip').onclick=()=>{skip=true;tick();confetti(70);tune('win')};
 const clip=async(t,ok)=>{let y=true;try{await navigator.clipboard.writeText(t)}catch{const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();y=document.execCommand('copy');a.remove()}
   $('msg').textContent=y?ok:'瀏覽器不允許複製，請直接選取內容複製。'};
 $('copylink').onclick=()=>clip(location.href,'已複製連結，請在開獎時間前寄給所有報名者。');
+const mailText=()=>{const t=fmt(T0()),tag=C.trial?'【試抽，不算數】':'',w=Math.min(C.waits,Math.max(0,N()-C.spots.length));
+  return [`主旨：${tag}【車位抽籤公告】${C.title}，${t} 線上開獎`,'','各位同仁好：','',
+  `${C.title} 將於 ${t} 線上開獎，請在開獎時間前開啟下面的連結。`+(C.trial?'這一場是試抽，結果不算數。':''),'',
+  '抽籤連結：'+location.href,'本場指紋：'+FP.slice(0,8).toUpperCase(),'開獎時間：'+t,
+  `車位（${C.spots.length} 個）：${C.spots.join('、')}`,'候補：'+(w?`${w} 名，中籤者釋出車位時依候補順序遞補`:'不設候補'),'',
+  `報名名單（共 ${N()} 位）：`,...C.names.map((p,i)=>`${i+1}. ${p}`),'','請注意：',
+  '1. 開獎前請確認自己在名單上；名單有誤請在開獎前回信告知。',
+  '2. 開啟連結後，請確認畫面上的指紋與本信相同。',
+  '3. 時間到會自動開獎，所有人看到的結果相同；之後隨時可以用同一個連結查詢結果。',
+  C.trial?'4. 本場為試抽，結果不算數，正式抽籤會另行公告。':'4. 正式結果以本信的連結為準，其他連結一律不算。'].join('\n')};
+$('copymail').onclick=()=>clip(mailText(),'已複製公告信內容（第一行是建議的主旨），請在開獎時間前寄給所有報名者。');
+window.PL.mailText=mailText;
 $('copy').onclick=()=>clip([(C.trial?'【試抽，不算數】':'')+C.title,'開獎時間\t'+fmt(T0()),'指紋\t'+FP.slice(0,8).toUpperCase(),`亂數來源\tdrand quicknet 第 ${C.round} 筆`,'亂數\t'+R.rand,'順序\t姓名\t結果',...C.names.map((p,i)=>`${i+1}\t${p}\t${status(i)}`),...moves.map(m=>`異動\t車位 ${m.spot}：${C.names[m.from]} 釋出，${m.to<0?'無人遞補':C.names[m.to]+' 遞補'}\t${m.t}`),'驗證連結\t'+location.href].join('\n'),'已複製，可直接貼到 Excel 或 Email。');
 $('print').onclick=()=>print();
 $('new').onclick=()=>ask('離開這一場，建立新的抽籤？這一場的連結仍然有效，隨時可以再開啟。',()=>{location.hash=''});
