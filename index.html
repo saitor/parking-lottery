@@ -73,6 +73,23 @@ main{padding-block:26px 40px}
 #q .got td{background:linear-gradient(180deg,#ffe36b,#ffb300);color:#3a1d00}
 .rel{min-height:36px;padding:2px 14px;margin-left:8px;background:#fff;color:#3a1d00;box-shadow:0 3px 0 #b36b00}
 .list{max-height:560px;overflow:auto;padding-right:4px}
+#tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px;max-height:540px;overflow:auto;padding:6px}
+.t{position:relative;border-radius:12px;padding:8px 8px 6px;background:#2a1d66;border:2px solid #3a2c8a;display:grid;gap:2px;text-align:center}
+.t small{position:absolute;left:8px;top:3px;font-size:11px;color:var(--soft)}
+.t b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:10px}
+.t span{font-size:14px;color:var(--soft)}
+.t.next{border-color:var(--gold);background:var(--pink);animation:shake .4s infinite;z-index:1}.t.next span,.t.next small{color:#fff}
+.t.win{background:linear-gradient(180deg,#ffe36b,#ffb300);border-color:#fff;color:#3a1d00}.t.win span,.t.win small{color:#3a1d00}
+.t.wait{background:#0d4a5c;border-color:var(--blue);color:var(--blue)}.t.wait span{color:var(--blue)}
+.t.lose{opacity:.5}
+.t.new{animation:flip .5s}
+#bays.many{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+#bays.many .bay{height:auto;min-height:88px;gap:6px;border-radius:14px;padding:8px 6px}#bays.many .bay svg,#bays.many .bay i::before{display:none}#bays.many .bay b{font-size:17px;padding:5px 12px}#bays.many .bay span{font-size:15px}
+#tbar{position:sticky;top:0;z-index:7;background:var(--pink);color:#fff;text-align:center;padding:8px;font-weight:900;letter-spacing:2px;box-shadow:0 4px 0 #b3246b}
+#trial{position:fixed;inset:0;z-index:8;pointer-events:none;display:grid;place-items:center;font:900 clamp(56px,15vw,210px)/1 "Microsoft JhengHei",sans-serif;color:#ff4fa322;-webkit-text-stroke:2px #ff4fa366;transform:rotate(-18deg);white-space:nowrap}
+input[type=radio]{width:20px;height:20px;min-height:0;padding:0;accent-color:var(--gold)}
+.opt{display:flex;gap:8px;align-items:center;color:#fff;font-weight:700;cursor:pointer;padding:8px 14px;border:2px solid var(--line);border-radius:999px}
+.opt:has(:checked){border-color:var(--gold);background:#ffd23f22}
 #share{border:2px dashed var(--blue);border-radius:18px;padding:14px;display:grid;gap:10px;background:#0d4a5c55}
 #link{font-size:13px;font-family:Consolas,monospace}
 .fp{font:700 20px/1.2 Consolas,monospace;letter-spacing:2px;color:var(--gold)}
@@ -94,6 +111,7 @@ dialog{border:3px solid var(--gold);border-radius:22px;padding:24px;max-width:mi
 </style>
 </head>
 <body>
+<div id="tbar" hidden>⚠ 這是試抽，結果不算數 ⚠</div><div id="trial" hidden>試抽 不算數</div>
 <header class="road"><div class="w">
 <div class="top"><div class="p" aria-hidden="true">P</div><div><h1>員工車位抽籤</h1><p id="sub"></p></div><button id="snd" type="button" class="noprint">🔇 音效關</button></div>
 <div id="bays"></div><div id="wl" hidden></div>
@@ -110,6 +128,8 @@ dialog{border:3px solid var(--gold);border-radius:22px;padding:24px;max-width:mi
   <div class="f"><label for="title">抽籤名稱</label><input id="title"></div>
   <div class="f"><label>車位編號</label><div id="spots" class="f"></div><button id="add" type="button">新增車位</button></div>
   <div class="f"><label for="waits">候補籤數量</label><select id="waits"><option value="0">不設候補</option><option value="1">1 張（候補1）</option><option value="2">2 張（候補1、候補2）</option><option value="3">3 張</option><option value="4">4 張</option><option value="99">沒抽中的全部排候補</option></select><p class="note">中籤者釋出車位時，由候補依序遞補。</p></div>
+  <div class="f"><label>抽籤類型</label><div class="row"><label class="opt"><input type="radio" name="kind" id="kind0" checked> 正式抽籤</label><label class="opt"><input type="radio" name="kind" id="kind1"> 試抽（不算數）</label></div>
+  <p class="note">試抽的畫面會一直顯示「試抽，不算數」，不會和正式結果混淆。</p></div>
   <div class="f"><label for="when">開獎時間</label><input id="when" type="datetime-local"><div class="row"><button id="in1" type="button">1 分鐘後（試抽）</button><button id="in10" type="button">10 分鐘後</button></div>
   <p class="note">開獎用的亂數在這個時間才會公開產生，在那之前沒有人算得出結果。</p></div>
   <div class="f"><p id="err" class="bad" role="status"></p><button id="start" class="go" type="button">產生抽籤連結</button>
@@ -122,10 +142,12 @@ dialog{border:3px solid var(--gold);border-radius:22px;padding:24px;max-width:mi
   <div><p id="ord" class="note"></p><p id="turn"></p><p id="last" aria-live="polite"></p></div>
   <div id="share" class="noprint">
    <p><b>把這個連結寄給所有報名者</b>，大家開啟後會在同一時間看到同一個結果。</p>
+   <p class="note">開獎前請每個人確認：自己的名字在名單上，而且指紋和信件裡寫的一致。</p>
    <input id="link" readonly aria-label="抽籤連結">
    <div class="row"><button id="copylink" class="go" type="button">複製連結</button><span class="note">本場指紋 <span id="fp1" class="fp"></span>（大家的畫面應相同）</span></div>
   </div>
   <div class="row noprint"><button id="skip" type="button" hidden>略過動畫，直接看結果</button></div>
+  <div id="tiles" hidden></div>
   <div id="wheelbox"><div id="ptr"></div><div id="wheel"><svg id="wsvg" viewBox="0 0 200 200" aria-hidden="true"></svg></div><div id="hub"></div></div>
  </div>
  <div>
@@ -156,7 +178,7 @@ dialog{border:3px solid var(--gold);border-radius:22px;padding:24px;max-width:mi
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const CHAIN='52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971',GEN=1692803367,PER=3;
 const EPS=['https://api.drand.sh','https://api3.drand.sh','https://drand.cloudflare.com'];
-const LEAD=8000,STEP=10500,SPIN=8000;   // 每位：轉 8 秒，停 2.5 秒
+const LEAD=8000,MANY=16;   // 籤數超過 MANY 改用多人模式（名牌牆）
 
 /* ---- 計算核心：SHA-256、亂數串流、洗牌（window.PL 可供驗證） ---- */
 const K=new Uint32Array(64);{let n=0,p=2;while(n<64){let ok=true;for(let d=2;d*d<=p;d++)if(p%d===0){ok=false;break}if(ok)K[n++]=(Math.cbrt(p)%1)*2**32;p++}}
@@ -222,10 +244,11 @@ function check(){
   $('err').textContent=e.join(' ');$('start').disabled=!!e.length||!p.length;
   document.querySelectorAll('#spots input').forEach((x,i)=>x.classList.toggle('dup',!sp[i]||sd.includes(sp[i])));
   $('sub').textContent=D.title;
-  paintBays(D.spots.map(s=>`<div class="bay"><b>${esc(s)||'—'}</b><i>待抽出</i></div>`));$('wl').hidden=true;
+  $('bays').classList.toggle('many',D.spots.length>6);paintBays(D.spots.map(s=>`<div class="bay"><b>${esc(s)||'—'}</b><i>待抽出</i></div>`));$('wl').hidden=true;
   return {p,sp}}
 function spotInputs(){$('spots').innerHTML=D.spots.map((s,i)=>`<div class="spot"><input id="spot${i}" aria-label="車位 ${i+1}" value="${esc(s)}"><button type="button" data-d="${i}" aria-label="移除車位 ${i+1}" ${D.spots.length<2?'disabled':''}>移除</button></div>`).join('')}
 function showSetup(){
+  $('tbar').hidden=$('trial').hidden=true;
   C=null;D=load(DK,null)||{names:'',title:quarter(),spots:['A1','A2','A3','A4'],waits:2};
   $('setup').hidden=false;$('play').hidden=true;$('proof').innerHTML='';
   $('names').value=D.names;$('title').value=D.title;$('waits').value=D.waits;$('when').value=local(Date.now()+10*60000);
@@ -239,16 +262,18 @@ $('add').onclick=()=>{D.spots.push('');spotInputs();check();saveD();$('spot'+(D.
 $('waits').onchange=e=>{D.waits=+e.target.value;saveD()};
 let exact=0;
 $('when').oninput=()=>exact=0;
-$('in1').onclick=()=>{exact=Date.now()+60000;$('when').value=local(exact)};
+$('in1').onclick=()=>{$('kind1').checked=true;exact=Date.now()+60000;$('when').value=local(exact)};
 $('in10').onclick=()=>{exact=Date.now()+600000;$('when').value=local(exact)};
 const sample=()=>{D.names='範例員工A\n範例員工B\n範例員工C\n範例員工D\n範例員工E\n範例員工F\n範例員工G\n範例員工H\n範例員工I\n範例員工J';$('names').value=D.names;check();saveD()};
 $('sample').onclick=()=>D.names.trim()?ask('要用範例名單取代目前的名單嗎？',sample):sample();
 $('clear').onclick=()=>{if(D.names.trim())ask('要清空目前的名單嗎？',()=>{D.names='';$('names').value='';check();saveD()})};
 $('start').onclick=()=>{
   const {p,sp}=check(),t=exact||new Date($('when').value).getTime();
+  const trial=$('kind1').checked?1:0;
   if(!(t>Date.now()+20000)){$('err').textContent='開獎時間必須晚於現在（至少 30 秒後）。';return}
-  const payload=JSON.stringify([1,D.title.trim()||quarter(),p,sp,D.waits,roundAt(t)]);
-  ask(`共 ${p.length} 位、${sp.length} 個車位，${fmt(timeOf(roundAt(t)))} 開獎。產生連結後不能修改，確定嗎？`,()=>{location.hash='d='+b64(payload)})};
+  if(!trial&&!(t>Date.now()+5*60000-5000)){$('err').textContent='正式抽籤的開獎時間至少要在 5 分鐘後，讓大家來得及收到連結。只是想試玩請選「試抽」。';return}
+  const payload=JSON.stringify([2,D.title.trim()||quarter(),p,sp,D.waits,roundAt(t),trial]);
+  ask(`【${trial?'試抽，不算數':'正式抽籤'}】共 ${p.length} 位、${sp.length} 個車位，${fmt(timeOf(roundAt(t)))} 開獎。產生連結後不能修改，確定嗎？`,()=>{location.hash='d='+b64(payload)})};
 
 /* ================= 觀看開獎（所有人） ================= */
 let C=null,P='',FP='',R=null,srcs=0,bad='',skip=false,moves=[],sig='',timer=0,polling=false,retryAt=0,prevN=0,fresh=false,lastD=0,ac=null;
@@ -260,8 +285,11 @@ const confetti=k=>{const col=['#ffd23f','#ff4fa3','#3ce6ff','#5cff8f','#fff'];
   for(let i=0;i<k;i++){const e=document.createElement('div');e.className='cf';e.style.cssText=`left:${Math.random()*100}vw;background:${col[i%5]};animation-duration:${1.5+Math.random()*1.5}s;animation-delay:${Math.random()*.4}s`;document.body.append(e);setTimeout(()=>e.remove(),3600)}};
 const T0=()=>timeOf(C.round),N=()=>C.names.length;
 const deckLen=()=>Math.max(N(),C.spots.length);
-function shownCount(){if(!R)return 0;if(skip)return N();return Math.max(0,Math.min(N(),Math.floor((Date.now()-T0()-LEAD-SPIN)/STEP)+1))}
-function spinning(){if(!R||skip)return -1;const k=Math.floor((Date.now()-T0()-LEAD)/STEP);return k>=0&&k<N()&&k>=n?k:-1}
+const many=()=>deckLen()>MANY;
+// 輪盤：每位轉 8 秒、停 2.5 秒。多人模式：整場約 70 秒，每位 0.5～1.5 秒
+const STEP=()=>many()?Math.max(500,Math.min(1500,Math.round(70000/N()))):10500,SPIN=()=>many()?Math.round(STEP()*.6):8000;
+function shownCount(){if(!R)return 0;if(skip)return N();return Math.max(0,Math.min(N(),Math.floor((Date.now()-T0()-LEAD-SPIN())/STEP())+1))}
+function spinning(){if(!R||skip)return -1;const k=Math.floor((Date.now()-T0()-LEAD)/STEP());return k>=0&&k<N()&&k>=n?k:-1}
 let n=0;
 const res=i=>i<n?R.deck[R.picks[i]]:null;
 const by=v=>{if(!R)return -1;const c=R.deck.indexOf(v),i=c<0?-1:R.picks.indexOf(c);return i>=0&&i<n?i:-1};
@@ -287,12 +315,18 @@ async function fetchBeacon(){
 
 function proof(){
   const url=`${EPS[0]}/${CHAIN}/public/${C.round}`;
-  $('proof').innerHTML=`<span>本場指紋：<code>${FP.slice(0,8).toUpperCase()}</code>（完整 SHA-256：<code>${FP}</code>）</span>
+  $('proof').innerHTML=`<span>類型：${C.trial?'<b>試抽，結果不算數</b>':'正式抽籤'}</span>
+  <span>本場指紋：<code>${FP.slice(0,8).toUpperCase()}</code>（完整 SHA-256：<code>${FP}</code>）</span>
   <span>開獎時間：${fmt(T0())}，drand quicknet 第 <code>${C.round}</code> 筆</span>
   <span>亂數：${R?`<code>${R.rand}</code>（${srcs} 個來源一致，SHA-256(簽章) 檢查通過）`:'尚未產生'}</span>
   <span>原始資料：<a href="${url}" target="_blank" rel="noopener">${url}</a></span>`}
 
 const rotOf=k=>k<0?0:2520*(k+1)-(R.picks[k]+.5+((k*37)%7-3)/10)*360/deckLen();   // 第 k 位轉完後輪盤的角度
+function tiles(cur){
+  const box=$('tiles');
+  box.innerHTML=C.names.map((p,i)=>{const r=res(i);
+    return `<div class="t ${r===null?(i===cur?'next':''):isW(r)?'wait':r?'win':'lose'}${fresh&&i===n-1?' new':''}"><small>${i+1}</small><b>${esc(p)}</b><span>${r===null?(i===cur?'抽籤中…':'?'):r?isW(r)?r:'車位 '+esc(r):'未中籤'}</span></div>`}).join('');
+  const e=box.querySelector('.next')||box.querySelector('.new');if(e)box.scrollTop=Math.max(0,e.offsetTop-box.offsetTop-200)}
 function wheel(cur,done){
   const L=deckLen(),seg=360/L,fs=Math.max(6,Math.min(15,150/L+3));
   const pt=a=>[100+96*Math.sin(a*Math.PI/180),100-96*Math.cos(a*Math.PI/180)].map(x=>x.toFixed(2)).join();
@@ -303,23 +337,23 @@ function wheel(cur,done){
     return `${shape} fill="${fill}" stroke="#120a2e" class="${fresh&&k===n-1?'hit':''}"/><g transform="rotate(${(i+.5)*seg} 100 100)" fill="${ink}" text-anchor="middle"><text x="100" y="${14+fs}" font-size="${fs}">${lab}</text><text x="100" y="${14+fs*1.9}" font-size="${fs*.55}">${who}</text></g>`}).join('');
   const box=$('wheel'),set=(a,ms)=>{box.style.transition=ms>0?`transform ${ms}ms cubic-bezier(.08,.82,.12,1)`:'none';box.style.transform=`rotate(${a}deg)`};
   $('wheelbox').classList.toggle('idle',!R);
-  if(cur>=0){set(rotOf(cur-1),0);box.offsetWidth;set(rotOf(cur),T0()+LEAD+cur*STEP+SPIN-Date.now())}
+  if(cur>=0){set(rotOf(cur-1),0);box.offsetWidth;set(rotOf(cur),T0()+LEAD+cur*STEP()+SPIN()-Date.now())}
   else set(R?rotOf(n-1):0,0);
   $('hub').textContent=done?'🎉':cur>=0?cur+1:'P'}
 function view(){
   const now=Date.now(),t0=T0(),done=R&&n===N(),pre=now<t0,cur=spinning();
-  $('sub').textContent=C.title;
+  $('sub').textContent=(C.trial?'【試抽，不算數】':'')+C.title;$('bays').classList.toggle('many',C.spots.length>6);
   paintBays(C.spots.map(s=>{const i=owner(s);return `<div class="bay${i>=0?' on':done?' off':''}"><b>${esc(s)}</b>${i>=0?car+`<span>${esc(C.names[i])}</span>`:`<i>${done?(moves.some(m=>m.spot===s)?'已釋出，無人遞補':'未使用'):'待抽出'}</i>`}</div>`}));
   const ws=R?R.deck.filter(isW).sort((a,b)=>a.slice(2)-b.slice(2)):[];$('wl').hidden=!ws.length;
   $('wl').innerHTML=ws.map(w=>{const i=by(w),g=i>=0&&moves.some(m=>m.to===i);return `<span><b>${w}</b>${i<0?'待抽出':esc(C.names[i])+(g?'（已遞補）':'')}</span>`}).join('');
-  $('ord').textContent=done?`開獎時間 ${fmt(t0)}`:pre?`開獎時間 ${fmt(t0)}`:R?(cur>=0?`第 ${cur+1} 位，共 ${N()} 位`:`已轉 ${n} 位，共 ${N()} 位`):'';
-  if(bad)$('turn').textContent='無法採信';else if(done)$('turn').textContent='抽籤完成';else if(cur>=0)$('turn').textContent=`${C.names[cur]} 轉動中`;else if(R&&n)$('turn').textContent=`${C.names[n-1]}：${res(n-1)?isW(res(n-1))?res(n-1):'車位 '+res(n-1)+'！':'未中籤'}`;else if(R)$('turn').textContent='亂數已公開，即將開獎';
+  $('ord').textContent=done?`開獎時間 ${fmt(t0)}`:pre?`開獎時間 ${fmt(t0)}`:R?(cur>=0?`第 ${cur+1} 位，共 ${N()} 位`:`已抽 ${n} 位，共 ${N()} 位`):'';
+  if(bad)$('turn').textContent='無法採信';else if(done)$('turn').textContent='抽籤完成';else if(cur>=0)$('turn').textContent=`${C.names[cur]} 抽籤中`;else if(R&&n)$('turn').textContent=`${C.names[n-1]}：${res(n-1)?isW(res(n-1))?res(n-1):'車位 '+res(n-1)+'！':'未中籤'}`;else if(R)$('turn').textContent='亂數已公開，即將開獎';
   $('last').textContent=bad||(n&&(cur>=0||done)?(done?'最後一位：':'上一位：')+C.names[n-1]+(res(n-1)?isW(res(n-1))?` 抽中${res(n-1)}`:` 抽中車位 ${res(n-1)}`:' 未中籤'):'');
   $('share').hidden=!pre;$('skip').hidden=!R||done;
-  wheel(cur,done);
+  $('wheelbox').hidden=many();$('tiles').hidden=!many();many()?tiles(cur):wheel(cur,done);
   const won=C.spots.filter(s=>by(s)>=0).length;
-  $('qh').textContent=done?'抽籤結果':pre?`${N()} 位報名，${C.spots.length} 個車位`:`已轉 ${n} 位，剩 ${Math.min(C.spots.length,N())-won} 個車位`;
-  $('q').tBodies[0].innerHTML=C.names.map((p,i)=>{const h=holds(i);return `<tr class="${h?'got':isW(res(i))&&!moves.some(m=>m.from===i)?'wait':i===cur?'now':''}"><td>${i+1}</td><td>${esc(p)}</td><td>${i===cur?'轉動中':esc(status(i))}${done&&h?`<button class="rel noprint" type="button" data-r="${i}">釋出</button>`:''}</td></tr>`}).join('');
+  $('qh').textContent=done?'抽籤結果':pre?`${N()} 位報名，${C.spots.length} 個車位`:`已抽 ${n} 位，剩 ${Math.min(C.spots.length,N())-won} 個車位`;
+  $('q').tBodies[0].innerHTML=C.names.map((p,i)=>{const h=holds(i);return `<tr class="${h?'got':isW(res(i))&&!moves.some(m=>m.from===i)?'wait':i===cur?'now':''}"><td>${i+1}</td><td>${esc(p)}</td><td>${i===cur?'抽籤中':esc(status(i))}${done&&h?`<button class="rel noprint" type="button" data-r="${i}">釋出</button>`:''}</td></tr>`}).join('');
   const box=document.querySelector('.list'),row=box.querySelector('.now');if(row)box.scrollTop=Math.max(0,row.offsetTop-box.offsetTop-160);
   $('copy').hidden=$('tip').hidden=$('print').hidden=!done;$('undo').hidden=!done||!moves.length}
 
@@ -330,7 +364,7 @@ function tick(){
   n=shownCount();fresh=!!R&&!skip&&n===prevN+1;
   const s=[!!R,n,spinning(),moves.length,now<t0,bad].join();
   if(ac&&spinning()>=0)tune('tick');
-  if(s!==sig){sig=s;view();if(fresh){const v=res(n-1);if(v&&!isW(v)){confetti(50);tune('win')}else tune(v?'wait':'lose')}}
+  if(s!==sig){sig=s;view();if(fresh){const v=res(n-1);if(v&&!isW(v)){confetti(many()?14:50);tune('win')}else tune(v?'wait':'lose')}}
   prevN=n;
   if(!R&&!bad){   // 倒數 / 等待亂數時每次更新文字
     const d=Math.ceil((t0-now)/1000);if(d!==lastD){lastD=d;if(d>0&&d<=5)tune('tick')}
@@ -339,8 +373,8 @@ function tick(){
 
 function showView(payload){
   let a;try{a=JSON.parse(payload)}catch{a=null}
-  if(!Array.isArray(a)||a[0]!==1||typeof a[1]!=='string'||!Array.isArray(a[2])||!a[2].length||!Array.isArray(a[3])||!a[3].length||!Number.isInteger(a[4])||!Number.isInteger(a[5])||[...a[2],...a[3]].some(x=>typeof x!=='string'))return false;
-  P=payload;C={title:a[1],names:a[2],spots:a[3],waits:a[4],round:a[5]};FP=hex(sha256(utf8(P)));
+  if(!Array.isArray(a)||!(a[0]===1&&a.length===6||a[0]===2&&a.length===7&&(a[6]===0||a[6]===1))||typeof a[1]!=='string'||!Array.isArray(a[2])||!a[2].length||!Array.isArray(a[3])||!a[3].length||!Number.isInteger(a[4])||!Number.isInteger(a[5])||[...a[2],...a[3]].some(x=>typeof x!=='string'))return false;
+  P=payload;C={title:a[1],names:a[2],spots:a[3],waits:a[4],round:a[5],trial:a[6]===1};$('tbar').hidden=$('trial').hidden=!C.trial;FP=hex(sha256(utf8(P)));
   R=null;srcs=0;bad='';skip=false;sig='';n=0;prevN=0;lastD=0;moves=load(MK(),[]);
   $('setup').hidden=true;$('play').hidden=false;$('link').value=location.href;$('fp1').textContent=FP.slice(0,8).toUpperCase();
   $('msg').textContent='';proof();tick();return true}
@@ -353,7 +387,7 @@ $('skip').onclick=()=>{skip=true;tick();confetti(70);tune('win')};
 const clip=async(t,ok)=>{let y=true;try{await navigator.clipboard.writeText(t)}catch{const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();y=document.execCommand('copy');a.remove()}
   $('msg').textContent=y?ok:'瀏覽器不允許複製，請直接選取內容複製。'};
 $('copylink').onclick=()=>clip(location.href,'已複製連結，請在開獎時間前寄給所有報名者。');
-$('copy').onclick=()=>clip([C.title,'開獎時間\t'+fmt(T0()),'指紋\t'+FP.slice(0,8).toUpperCase(),`亂數來源\tdrand quicknet 第 ${C.round} 筆`,'亂數\t'+R.rand,'順序\t姓名\t結果',...C.names.map((p,i)=>`${i+1}\t${p}\t${status(i)}`),...moves.map(m=>`異動\t車位 ${m.spot}：${C.names[m.from]} 釋出，${m.to<0?'無人遞補':C.names[m.to]+' 遞補'}\t${m.t}`),'驗證連結\t'+location.href].join('\n'),'已複製，可直接貼到 Excel 或 Email。');
+$('copy').onclick=()=>clip([(C.trial?'【試抽，不算數】':'')+C.title,'開獎時間\t'+fmt(T0()),'指紋\t'+FP.slice(0,8).toUpperCase(),`亂數來源\tdrand quicknet 第 ${C.round} 筆`,'亂數\t'+R.rand,'順序\t姓名\t結果',...C.names.map((p,i)=>`${i+1}\t${p}\t${status(i)}`),...moves.map(m=>`異動\t車位 ${m.spot}：${C.names[m.from]} 釋出，${m.to<0?'無人遞補':C.names[m.to]+' 遞補'}\t${m.t}`),'驗證連結\t'+location.href].join('\n'),'已複製，可直接貼到 Excel 或 Email。');
 $('print').onclick=()=>print();
 $('new').onclick=()=>ask('離開這一場，建立新的抽籤？這一場的連結仍然有效，隨時可以再開啟。',()=>{location.hash=''});
 
